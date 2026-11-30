@@ -94,6 +94,22 @@ canvas, so un-inverting it — correct for a photo — puts it back to dark-on-d
 scoped to that one asset on purpose: a general "small images should invert" rule would also flip
 genuinely dark artwork, which the media rule exists to protect.
 
+### Counter filters trap popups
+
+Any `filter` makes its element a stacking context **and** the containing block for its `absolute`
+and `fixed` descendants, so a flagged region's popups are trapped inside it (the same limit as
+video-scoped mode, below). The code playground toolbar (`.pg-editor-container__toolbar`) hit both:
+
+- The **Folder** dropdown (`z-index: 1`) painted under the Monaco editor, a later sibling with its
+  own filter, so clicking Folder opened an invisible panel. Fix: lift the flagged toolbar with
+  `position: relative; z-index: 1`. The filter already makes it the containing block, so nothing
+  moves.
+- The **Editor Settings** modal (`.sr-modal`, `fixed`) was laid out against the 40 px toolbar
+  instead of the viewport, so half of it sat under the page header. No CSS escapes that while the
+  filter is on, so `:has(.sr-modal--open)` drops the toolbar's filter and lift while the modal is
+  open. The modal then rides the root invert, and the toolbar shows light behind the dimmed
+  backdrop until it closes.
+
 ### Markers are attributes, never classes
 
 Both runtime markers, `data-scaler-dark-region` and `data-scaler-themed`, are **attributes**,
