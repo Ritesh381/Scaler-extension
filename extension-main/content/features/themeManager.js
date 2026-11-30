@@ -517,6 +517,32 @@ function buildFilteredScopeCss(theme, scope) {
     ${scope} .sidebar__header img[alt="logo"] {
       filter: none !important;
     }
+
+    /* The code playground's toolbar (file tab, Folder button, editor actions) is
+       natively dark, so the scan flags it and the region counter lands on it.
+       Any filter makes an element its own stacking context, which traps the
+       Folder dropdown (z-index: 1) inside the toolbar — and the Monaco editor,
+       a later sibling with its own filter, paints over it. Clicking Folder
+       opened an invisible panel. Lift the toolbar to the z-index Scaler gives
+       the dropdown so it sits above the editor again. The filter already makes
+       the toolbar the containing block, so position: relative moves nothing. */
+    ${scope} .pg-editor-container__toolbar${SCALER_DARK_SELECTOR} {
+      position: relative !important;
+      z-index: 1 !important;
+    }
+
+    /* The same toolbar also holds the Editor Settings modal (.sr-modal, fixed).
+       A filter makes the toolbar the containing block for FIXED descendants too,
+       so the modal was laid out against the 40px toolbar instead of the viewport
+       and ended up half under the page header. No CSS can escape that while the
+       filter is on, so drop the filter (and the lift) only while the modal is
+       open: the modal centres and dims the page as Scaler intends, and rides
+       the outer filter like the rest of the page. The toolbar shows light behind
+       the dimmed backdrop until the modal closes. */
+    ${scope} .pg-editor-container__toolbar${SCALER_DARK_SELECTOR}:has(.sr-modal--open) {
+      filter: none !important;
+      z-index: auto !important;
+    }
   `;
 }
 

@@ -294,6 +294,27 @@ test("the logo opt-out is ordered AFTER the generic media un-invert", () => {
   assert.ok(logo > generic, "logo opt-out comes after the generic media rule");
 });
 
+test("the code-playground toolbar is lifted above the editor so its Folder dropdown shows", () => {
+  // Regression: the scan counter-inverts the dark toolbar, and that filter makes
+  // it a stacking context. The Folder dropdown (z-index: 1) was trapped inside
+  // it and painted UNDER the Monaco editor, so clicking Folder showed nothing.
+  const { window } = loadFeature(THEME_FILE);
+  window.applyTheme("dark");
+  const css = window.document.getElementById(STYLE_ID).textContent;
+  const toolbar = "\\.pg-editor-container__toolbar\\[data-scaler-dark-region\\]";
+  const lift = css.match(new RegExp(`${toolbar}\\s*\\{[^}]*\\}`));
+  assert.ok(lift, "toolbar lift rule present");
+  assert.match(lift[0], /position:\s*relative\s*!important/);
+  assert.match(lift[0], /z-index:\s*1\s*!important/);
+
+  // The filter also traps the toolbar's FIXED Editor Settings modal, so it is
+  // dropped while that modal is open.
+  const modal = css.match(new RegExp(`${toolbar}:has\\(\\.sr-modal--open\\)\\s*\\{[^}]*\\}`));
+  assert.ok(modal, "open-modal escape rule present");
+  assert.match(modal[0], /filter:\s*none\s*!important/);
+  assert.match(modal[0], /z-index:\s*auto\s*!important/);
+});
+
 test("a natively-dark page is left native (no invert applied)", () => {
   // body has its own dark background → the whole page is already dark.
   const html = `<!DOCTYPE html><html><body style="background-color: rgb(14, 14, 18)">
